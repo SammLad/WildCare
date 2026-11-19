@@ -27,6 +27,24 @@ const actionCards = [
   },
 ];
 
+const stories = [
+  {
+    title: 'Observa desde lejos',
+    text: 'Identifica si hay señales de dolor o peligro sin acercarte bruscamente al animal.',
+    emoji: '👀',
+  },
+  {
+    title: 'Evita manipularlo',
+    text: 'No lo toques ni lo muevas sin orientación de un rescatista; podrías aumentar su estrés o lesión.',
+    emoji: '🌿',
+  },
+  {
+    title: 'Reporta con detalles',
+    text: 'Comparte la especie, la ubicación y lo que observaste para facilitar la respuesta del equipo.',
+    emoji: '📍',
+  },
+];
+
 const reportSteps = [
   'Animal',
   'Ubicación',
@@ -110,6 +128,9 @@ export default function Home() {
   const [session, setSession] = useState(getSession);
   const [reports, setReports] = useState(getReports);
   const [reportMessage, setReportMessage] = useState('');
+  const [donationAmount, setDonationAmount] = useState('20000');
+  const [donationMessage, setDonationMessage] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
   const [activeStep, setActiveStep] = useState(0);
   const [reportForm, setReportForm] = useState(initialReport);
   const [errors, setErrors] = useState({});
@@ -120,6 +141,32 @@ export default function Home() {
     signOut();
     setSession(null);
     navigate('/', { replace: true });
+  }
+
+  function submitDonation(event) {
+    event.preventDefault();
+    const value = Number(donationAmount);
+
+    if (!Number.isFinite(value) || value < 20000) {
+      setDonationMessage('El monto mínimo de apoyo es de $20.000 COP.');
+      return;
+    }
+
+    const donations = JSON.parse(localStorage.getItem('anima_donations') || '[]');
+    const nextDonations = [
+      { id: `DON-${Date.now()}`, monto: value, fecha: new Date().toISOString() },
+      ...donations,
+    ];
+
+    localStorage.setItem('anima_donations', JSON.stringify(nextDonations));
+    setDonationMessage(`¡Gracias! Registramos tu aporte de $${value.toLocaleString('es-CO')} para apoyar rescates y refugios.`);
+    setDonationAmount('20000');
+  }
+
+  function submitContact(event) {
+    event.preventDefault();
+    setContactMessage('Gracias por escribirnos. Nuestro equipo revisará tu mensaje y responderá pronto.');
+    event.currentTarget.reset();
   }
 
   function handleNavClose() {
@@ -815,8 +862,8 @@ export default function Home() {
             <input
               id="donation-amount"
               type="number"
-              min="1"
-              step="1"
+              min="20000"
+              step="1000"
               value={donationAmount}
               onChange={(event) => setDonationAmount(event.target.value)}
               required
