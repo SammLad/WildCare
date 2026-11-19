@@ -27,7 +27,7 @@
   text-decoration: none;
 }
 
-.dashboard-brand > span {
+.dashboard-brand>span {
   display: grid;
   width: 36px;
   height: 36px;
@@ -274,7 +274,7 @@
   font-size: 14px;
 }
 
-.panel-card > p:not(.form-message) {
+.panel-card>p:not(.form-message) {
   margin: 0;
   color: var(--color-muted);
   font-size: 11px;
@@ -343,8 +343,8 @@
   background: var(--color-paper);
 }
 
-.report-row > div,
-.user-row > div {
+.report-row>div,
+.user-row>div {
   min-width: 0;
   flex: 1;
 }
@@ -364,8 +364,8 @@
   white-space: nowrap;
 }
 
-.report-row > span,
-.user-row > span {
+.report-row>span,
+.user-row>span {
   padding: 5px 8px;
   border-radius: 30px;
   color: var(--color-orange-800);
@@ -440,6 +440,75 @@
   margin-top: 4px;
   color: var(--color-muted);
   font-size: 9px;
+}
+
+/* Moderation and responsible-assignment workflow */
+.moderation-panel,
+.moderation-filters,
+.moderation-actions,
+.reports-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.moderation-filters {
+  grid-template-columns: minmax(220px, 1fr) 220px auto;
+  align-items: end;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-paper);
+}
+
+.moderation-filters .field {
+  display: grid;
+  gap: 7px;
+}
+
+.moderation-filters label,
+.moderation-reason {
+  color: var(--color-earth-800);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.moderation-filters input,
+.moderation-filters select,
+.moderation-reason textarea,
+.moderation-actions select {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--color-sand-300);
+  border-radius: 9px;
+  background: #fdfaf5;
+  color: var(--color-earth-900);
+  font-size: 11px;
+}
+
+.moderation-reason {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-paper);
+}
+
+.moderation-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.moderation-row small {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 9px;
+}
+
+.moderation-actions {
+  grid-template-columns: repeat(3, auto) minmax(150px, 180px);
+  align-items: center;
 }
 
 @media (max-width: 900px) {
@@ -535,11 +604,11 @@
     flex-wrap: wrap;
   }
 
-  .report-row > div {
+  .report-row>div {
     flex-basis: calc(100% - 90px);
   }
 
-  .report-row > span {
+  .report-row>span {
     margin-left: auto;
   }
 }

@@ -65,6 +65,9 @@ export default function AdminDashboard() {
   const [reports, setReports] = useState(getReports);
   const [users] = useState(getUsers);
   const [reportMessage, setReportMessage] = useState('');
+  const [moderationFilter, setModerationFilter] = useState('Pendiente');
+  const [moderationSearch, setModerationSearch] = useState('');
+  const [moderationReason, setModerationReason] = useState('');
 
   const pendingCount = useMemo(
     () => reports.filter((report) => ['Pendiente', 'Reportado'].includes(report.estado)).length,
@@ -80,6 +83,71 @@ export default function AdminDashboard() {
     saveReports(updated);
     setReports(updated);
     setReportMessage(`El caso ${reportId} se actualizó: ${status}.`);
+  }
+
+  function moderateReport(reportId, nextStatus) {
+    if (role !== 'admin') {
+      setReportMessage('Solo un administrador puede moderar reportes.');
+      return;
+    }
+
+    if (['Solicitar información', 'Descartado'].includes(nextStatus) && !moderationReason.trim()) {
+      setReportMessage(`El motivo es obligatorio para ${nextStatus.toLowerCase()} el caso.`);
+      return;
+    }
+
+    const updated = reports.map((report) => {
+      if (report.id !== reportId) return report;
+      const nextHistory = Array.isArray(report.historial) ? report.historial : [];
+      return {
+        ...report,
+        estado: nextStatus,
+        historial: [...nextHistory, {
+          estado: nextStatus,
+          fecha: new Date().toLocaleString('es-CO'),
+          observacion: moderationReason.trim() || `El reporte fue marcado como ${nextStatus}.`,
+          usuario: session.nombre,
+        }],
+      };
+    });
+    saveReports(updated);
+    setReports(updated);
+    setModerationReason('');
+    setReportMessage(`El caso ${reportId} fue moderado: ${nextStatus}.`);
+  }
+
+  function assignResponsible(reportId, responsible) {
+    if (role !== 'admin') {
+      setReportMessage('Solo un administrador puede asignar responsables.');
+      return;
+    }
+    if (!responsible) {
+      setReportMessage('Selecciona un responsable autorizado.');
+      return;
+    }
+    if (!moderationReason.trim()) {
+      setReportMessage('La observación es obligatoria al asignar el responsable.');
+      return;
+    }
+
+    const updated = reports.map((report) => {
+      if (report.id !== reportId) return report;
+      const nextHistory = Array.isArray(report.historial) ? report.historial : [];
+      return {
+        ...report,
+        responsable: responsible,
+        historial: [...nextHistory, {
+          estado: report.estado,
+          fecha: new Date().toLocaleDateString('es-CO'),
+          observacion: `Responsable asignado: ${responsible}. ${moderationReason.trim()}`,
+          usuario: session.nombre,
+        }],
+      };
+    });
+    saveReports(updated);
+    setReports(updated);
+    setModerationReason('');
+    setReportMessage(`El caso ${reportId} quedó asignado a ${responsible}.`);
   }
 
   function submitCitizenReport(event) {
@@ -197,22 +265,61 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === 'Reportes' && (
-            <div className="reports-panel">
-              {reports.map((report) => (
-                <article className="report-row" key={report.id}>
-                  <div>
-                    <strong>{report.id}</strong>
-                    <p>{report.especie} · {report.ubicacion}</p>
-                  </div>
-                  <span>{report.estado}</span>
-                  <button type="button" className="button button--quiet" onClick={() => updateReport(report.id, 'En atención')}>
-                    En atención
-                  </button>
-                  <button type="button" className="button button--quiet" onClick={() => updateReport(report.id, 'Resuelto')}>
-                    Resuelto
-                  </button>
-                </article>
-              ))}
+            <div className="moderation-panel">
+              <div className="moderation-filters">
+                <div className="field">
+                  <label htmlFor="moderation-search">Buscar por radicado o especie</label>
+                  <input id="moderation-search" value={moderationSearch} onChange={(event) => setModerationSearch(event.target.value)} placeholder="Ej. REP-1042 o ave" />
+                </div>
+                <div className="field">
+                  <label htmlFor="moderation-status">Estado</label>
+                  <select id="moderation-status" value={moderationFilter} onChange={(event) => setModerationFilter(event.target.value)}>
+                    <option value="">Todos</option>
+                    <option value="Pendiente">Pendientes de revisión</option>
+                    <option value="Validado">Validados</option>
+                    <option value="Solicitar información">Solicitar información</option>
+                    <option value="Descartado">Descartados</option>
+                    <option value="En atención">En atención</option>
+                    <option value="Resuelto">Resueltos</option>
+                    <option value="Cerrado">Cerrados</option>
+                  </select>
+                </div>
+                <button type="button" className="button button--outline" onClick={() => { setModerationSearch(''); setModerationFilter('Pendiente'); }}>Limpiar filtros</button>
+              </div>
+
+              <label className="moderation-reason" htmlFor="moderation-reason">
+                Motivo / observación obligatoria
+                <textarea id="moderation-reason" value={moderationReason} onChange={(event) => setModerationReason(event.target.value)} rows="3" placeholder="Escribe la razón de la decisión o asignación" />
+              </label>
+
+              <div className="reports-panel">
+                {reports
+                  .filter((report) => !moderationFilter || report.estado === moderationFilter)
+                  .filter((report) => !moderationSearch.trim() || `${report.id} ${report.especie}`.toLowerCase().includes(moderationSearch.trim().toLowerCase()))
+                  .map((report) => (
+                    <article className="report-row moderation-row" key={report.id}>
+                      <div>
+                        <strong>{report.id}</strong>
+                        <p>{report.especie} · {report.municipio || report.ubicacion}</p>
+                        <small>Responsable: {report.responsable || 'Sin asignar'}</small>
+                      </div>
+                      <span>{report.estado}</span>
+                      {role === 'admin' && (
+                        <div className="moderation-actions">
+                          <button type="button" className="button button--quiet" onClick={() => moderateReport(report.id, 'Validado')}>Validar</button>
+                          <button type="button" className="button button--outline" onClick={() => moderateReport(report.id, 'Solicitar información')}>Solicitar información</button>
+                          <button type="button" className="button button--danger" onClick={() => moderateReport(report.id, 'Descartado')}>Descartar</button>
+                          <select aria-label={`Responsable autorizado para ${report.id}`} defaultValue="" onChange={(event) => assignResponsible(report.id, event.target.value)}>
+                            <option value="" disabled>Asignar responsable</option>
+                            {users.filter((user) => ['rescatista', 'refugio', 'admin'].includes(normalizeRole(user.rol))).map((user) => (
+                              <option key={user.id || user.email} value={user.nombre}>{user.nombre}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+              </div>
             </div>
           )}
 

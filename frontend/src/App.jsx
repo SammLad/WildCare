@@ -4,6 +4,8 @@ import Home from './pages/publico/home';
 import GuidePage from './pages/publico/guia';
 import DonationPage from './pages/publico/donacion';
 import ContactPage from './pages/publico/contacto';
+import ReportsPage from './pages/publico/reportes';
+import ReportDetailPage from './pages/publico/detalleReporte';
 import AdminDashboard from './pages/admin/inicio';
 import Login from './sections/login';
 import Register from './sections/registro';
@@ -36,6 +38,8 @@ export default function App() {
         <Route path="/guia" element={<GuidePage />} />
         <Route path="/donacion" element={<DonationPage />} />
         <Route path="/contacto" element={<ContactPage />} />
+        <Route path="/reportes" element={<ReportsPage />} />
+        <Route path="/reportes/:reportId" element={<ReportDetailPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/crear-cuenta" element={<Register />} />
         <Route path="/panel/:role" element={<RolePortal />} />

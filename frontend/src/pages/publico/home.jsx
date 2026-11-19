@@ -387,6 +387,9 @@ export default function Home() {
               <Link to="/guia" className="button button--outline">
                 Ver guía
               </Link>
+              <Link to="/reportes" className="button button--quiet">
+                Consultar reportes
+              </Link>
             </div>
             <div className="hero-stats">
               <div>
