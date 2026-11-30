@@ -36,14 +36,17 @@ export default function DonationPage() {
   return (
     <div className="page-shell page-shell--compact">
       <header className="page-header">
-        <Link to="/" className="brand" aria-label="Anima Nova, inicio">
+        <Link to="/" className="brand" aria-label="Wild Care, inicio">
           <img className="brand__mark" src={deerImage} alt="" />
-          <span>Anima Nova</span>
+          <span className="brand__name" aria-label="Wild Care">
+            <span className="brand__word--wild">WILD</span>
+            <span className="brand__word--care">CARE</span>
+          </span>
         </Link>
 
         <nav className="page-nav" aria-label="Navegación secundaria">
           <Link to="/">Inicio</Link>
-          <Link to="/guia">Guía</Link>
+          <Link to="/guia">Guía de auxilio</Link>
           <Link to="/donacion">Donación</Link>
           <Link to="/contacto">Contacto</Link>
         </nav>
