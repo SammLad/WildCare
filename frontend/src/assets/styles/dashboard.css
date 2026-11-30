@@ -442,6 +442,90 @@
   font-size: 9px;
 }
 
+.users-panel__intro {
+  margin: 0 0 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.user-row .account-status {
+  color: var(--color-green-800);
+  background: var(--color-green-100);
+}
+
+.user-row .account-status--inactivo {
+  color: var(--color-pink-700);
+  background: var(--color-pink-100);
+}
+
+.user-row button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+  transform: none;
+}
+
+.profile-layout {
+  width: min(680px, 100%);
+}
+
+.profile-card > .eyebrow {
+  margin: 0 0 5px;
+  color: var(--color-pink-700);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.profile-card h3 {
+  margin-bottom: 8px;
+}
+
+.profile-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.profile-form label {
+  margin-top: 4px;
+  color: var(--color-earth-800);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.profile-form input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-sand-300);
+  border-radius: 9px;
+  color: var(--color-earth-900);
+  background: #fdfaf5;
+  font-size: 11px;
+}
+
+.profile-form input:focus {
+  border-color: #bd8c95;
+  box-shadow: 0 0 0 3px rgba(189, 140, 149, .14);
+  outline: 0;
+}
+
+.profile-form input[readonly] {
+  color: var(--color-muted);
+  background: var(--color-sand-100);
+}
+
+.profile-form .form-message {
+  margin-bottom: 0;
+}
+
+.profile-form .button {
+  justify-self: start;
+  margin-top: 5px;
+}
+
 /* Moderation and responsible-assignment workflow */
 .moderation-panel,
 .moderation-filters,
@@ -602,6 +686,14 @@
 
   .report-row {
     flex-wrap: wrap;
+  }
+
+  .user-row {
+    flex-wrap: wrap;
+  }
+
+  .user-row > div {
+    flex-basis: calc(100% - 1px);
   }
 
   .report-row>div {

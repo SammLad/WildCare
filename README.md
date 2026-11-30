@@ -1,6 +1,6 @@
-﻿# Anima Nova
+# WildCare
 
-Plataforma demostrativa para conectar a usuarios, rescatistas, refugios y administradores en la atención de fauna silvestre.
+Plataforma demostrativa para conectar a ciudadanos, rescatistas, refugios y administradores en la atención de fauna silvestre.
 
 ## Ejecutar el frontend
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-La aplicación React ofrece un inicio público, registro de usuarios y paneles diferenciados por rol. Los datos de la demostración se guardan en el almacenamiento local del navegador.
+La aplicación React ofrece un inicio público, registro de ciudadanos, perfil editable y paneles diferenciados por rol. Los administradores pueden consultar usuarios y activar o desactivar cuentas. Las sesiones de demostración vencen después de ocho horas. Los datos de la demostración se guardan en el almacenamiento local del navegador.
 
 ## Ejecutar y probar el backend con el frontend
 
@@ -79,10 +79,10 @@ La configuración CORS del backend permite los orígenes `http://localhost:5173`
 
 | Rol | Usuario | Contraseña |
 | --- | --- | --- |
-| Administrador | `admin@animanova.com` | `Admin2026!` |
-| Usuario | `usuario@animanova.com` | `Usuario2026!` |
-| Rescatista | `rescatista@animanova.com` | `Rescate2026!` |
-| Refugio | `refugio@animanova.com` | `Refugio2026!` |
+| Administrador | `admin@wildcare.com` | `Admin2026!` |
+| Ciudadano | `usuario@wildcare.com` | `Usuario2026!` |
+| Rescatista | `rescatista@wildcare.com` | `Rescate2026!` |
+| Refugio | `refugio@wildcare.com` | `Refugio2026!` |
 
 Las cuentas de prueba se crean automáticamente en el navegador. Las contraseñas en texto y el almacenamiento local son únicamente para la simulación: no deben usarse como autenticación de producción ni para información real.
 

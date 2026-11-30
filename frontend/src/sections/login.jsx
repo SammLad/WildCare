@@ -1,19 +1,41 @@
 ﻿import React from "react";
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import deerIcon from '../assets/deer.png';
-import { DEMO_ACCOUNTS, ROLE_LABELS, rolePath, signIn } from '../servicios/auth';
+import { clearSessionExpired, DEMO_ACCOUNTS, isSessionExpired, ROLE_LABELS, rolePath, signIn } from '../servicios/auth';
 import '../assets/styles/login.css';
 
 export default function Login() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [invalidFields, setInvalidFields] = useState([]);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [sessionExpired] = useState(
+    () => Boolean(location.state?.sessionExpired || isSessionExpired()),
+  );
+  const [notice] = useState(() => location.state?.notice || '');
+
+  useEffect(() => {
+    clearSessionExpired();
+    if (location.state) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    const invalid = [];
+    if (!identifier.trim()) invalid.push('identifier');
+    if (!password) invalid.push('password');
+    setInvalidFields(invalid);
+    if (invalid.length) {
+      setError('Completa los campos marcados para continuar.');
+      return;
+    }
+
     try {
       const session = signIn(identifier, password);
       navigate(rolePath(session.rol), { replace: true });
@@ -36,13 +58,25 @@ export default function Login() {
         <h1 id="login-title">Iniciar sesión</h1>
         <p className="auth-subtitle">Ingresa para continuar a tu espacio de trabajo.</p>
 
+        {sessionExpired && (
+          <p className="form-message form-message--warning" role="status">
+            Tu sesión venció por seguridad. Inicia sesión nuevamente para continuar.
+          </p>
+        )}
+
+        {notice && (
+          <p className="form-message form-message--success" role="status">
+            {notice}
+          </p>
+        )}
+
         {error && (
           <p className="form-message form-message--error" role="alert">
             {error}
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
           <label htmlFor="identifier">Correo o nombre de usuario</label>
           <input
             id="identifier"
@@ -53,6 +87,7 @@ export default function Login() {
             placeholder="nombre@correo.com"
             autoComplete="username"
             required
+            aria-invalid={invalidFields.includes('identifier')}
           />
 
           <label htmlFor="password">Contraseña</label>
@@ -65,6 +100,7 @@ export default function Login() {
             placeholder="Escribe tu contraseña"
             autoComplete="current-password"
             required
+            aria-invalid={invalidFields.includes('password')}
           />
 
           <button className="button button--primary auth-submit" type="submit">

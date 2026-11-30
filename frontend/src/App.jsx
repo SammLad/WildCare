@@ -9,13 +9,15 @@ import ReportDetailPage from './pages/publico/detalleReporte';
 import AdminDashboard from './pages/admin/inicio';
 import Login from './sections/login';
 import Register from './sections/registro';
-import { getSession, rolePath, VALID_ROLES } from './servicios/auth';
+import { getSession, isSessionExpired, rolePath, VALID_ROLES } from './servicios/auth';
 
 function RolePortal() {
   const { role } = useParams();
   const session = getSession();
 
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) {
+    return <Navigate to="/login" replace state={{ sessionExpired: isSessionExpired() }} />;
+  }
   if (!VALID_ROLES.includes(role)) {
     return <Navigate to="/" replace />;
   }

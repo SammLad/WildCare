@@ -1,6 +1,8 @@
 ﻿const USERS_KEY = 'anima_users';
 const SESSION_KEY = 'anima_session';
 const REPORTS_KEY = 'anima_reports';
+const SESSION_EXPIRED_KEY = 'anima_session_expired';
+const SESSION_DURATION = 8 * 60 * 60 * 1000;
 
 export const VALID_ROLES = ['admin', 'usuario', 'rescatista', 'refugio'];
 
@@ -18,7 +20,7 @@ export const DEMO_ACCOUNTS = [
 
 export const ROLE_LABELS = {
   admin: 'Administrador',
-  usuario: 'Usuario',
+  usuario: 'Ciudadano',
   rescatista: 'Rescatista',
   refugio: 'Refugio',
 };
@@ -109,6 +111,7 @@ export function getUsers() {
   return readArray(USERS_KEY).map((user) => ({
     ...user,
     rol: normalizeRole(user.rol),
+    estado: user.estado === 'inactivo' || user.estado === 'suspendido' ? 'inactivo' : 'activo',
   }));
 }
 
@@ -147,13 +150,20 @@ export function signIn(identifier, password) {
       (candidate.email.toLowerCase() === normalizedIdentifier ||
         candidate.nombre.toLowerCase() === normalizedIdentifier) &&
       candidate.password === password &&
-      candidate.estado !== 'suspendido',
+      candidate.estado === 'activo',
   );
 
-  if (!user) throw new Error('Usuario o contraseña incorrectos, o la cuenta está suspendida.');
+  if (!user) throw new Error('Usuario o contraseña incorrectos, o la cuenta está inactiva.');
 
-  const session = { id: user.id, nombre: user.nombre, email: user.email, rol: normalizeRole(user.rol) };
+  const session = {
+    id: user.id,
+    nombre: user.nombre,
+    email: user.email,
+    rol: normalizeRole(user.rol),
+    expiresAt: Date.now() + SESSION_DURATION,
+  };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  sessionStorage.removeItem(SESSION_EXPIRED_KEY);
   return session;
 }
 
@@ -161,13 +171,80 @@ export function getSession() {
   try {
     const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
     if (!session) return null;
-    return { ...session, rol: normalizeRole(session.rol) };
+    if (session.expiresAt && session.expiresAt <= Date.now()) {
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.setItem(SESSION_EXPIRED_KEY, 'true');
+      return null;
+    }
+
+    const activeSession = {
+      ...session,
+      rol: normalizeRole(session.rol),
+      expiresAt: session.expiresAt || Date.now() + SESSION_DURATION,
+    };
+    if (!session.expiresAt) localStorage.setItem(SESSION_KEY, JSON.stringify(activeSession));
+    return activeSession;
   } catch (error) {
     console.error('No se pudo recuperar la sesión actual.', error);
     return null;
   }
 }
 
+export function isSessionExpired() {
+  return sessionStorage.getItem(SESSION_EXPIRED_KEY) === 'true';
+}
+
+export function clearSessionExpired() {
+  sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+}
+
+export function updateProfile(userId, { nombre, email }) {
+  const users = getUsers();
+  const normalizedEmail = email.trim().toLowerCase();
+  if (users.some((user) => user.id !== userId && user.email.toLowerCase() === normalizedEmail)) {
+    throw new Error('Ya existe una cuenta registrada con ese correo.');
+  }
+
+  const userIndex = users.findIndex((user) => user.id === userId);
+  if (userIndex === -1) throw new Error('No se encontró la cuenta que deseas actualizar.');
+
+  const updatedUser = { ...users[userIndex], nombre: nombre.trim(), email: normalizedEmail };
+  users[userIndex] = updatedUser;
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+  const session = getSession();
+  if (session?.id === userId) {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      ...session,
+      nombre: updatedUser.nombre,
+      email: updatedUser.email,
+    }));
+  }
+  return updatedUser;
+}
+
+export function updateUserStatus(userId, estado) {
+  if (!['activo', 'inactivo'].includes(estado)) {
+    throw new Error('El estado de la cuenta no es válido.');
+  }
+  const session = getSession();
+  if (session?.rol !== 'admin') {
+    throw new Error('Solo un administrador puede cambiar el estado de las cuentas.');
+  }
+
+  const users = getUsers();
+  const userIndex = users.findIndex((user) => user.id === userId);
+  if (userIndex === -1) throw new Error('No se encontró la cuenta que deseas actualizar.');
+  if (users[userIndex].id === session.id && estado === 'inactivo') {
+    throw new Error('No puedes desactivar tu propia cuenta.');
+  }
+
+  users[userIndex] = { ...users[userIndex], estado };
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  return users;
+}
+
 export function signOut() {
   localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(SESSION_EXPIRED_KEY);
 }

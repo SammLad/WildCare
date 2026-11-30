@@ -1,7 +1,18 @@
 ﻿import React from "react";
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { getReports, getSession, getUsers, ROLE_LABELS, normalizeRole, rolePath, saveReports, signOut } from '../../servicios/auth';
+import {
+  getReports,
+  getSession,
+  getUsers,
+  ROLE_LABELS,
+  normalizeRole,
+  rolePath,
+  saveReports,
+  signOut,
+  updateProfile,
+  updateUserStatus,
+} from '../../servicios/auth';
 import '../../assets/styles/dashboard.css';
 import deerIcon from '../../assets/icowhite.png';
 
@@ -9,28 +20,28 @@ const PORTALS = {
   admin: {
     title: 'Centro de administración',
     subtitle: 'Gestiona usuarios, reportes y la coordinación del rescate de fauna silvestre.',
-    navigation: ['Resumen', 'Reportes', 'Usuarios'],
+    navigation: ['Resumen', 'Reportes', 'Usuarios', 'Perfil'],
     intro: 'Panel general',
     actions: ['Supervisar casos activos', 'Revisar cuentas de la comunidad', 'Reforzar la seguridad de la información'],
   },
   usuario: {
     title: 'Mi espacio de usuario',
     subtitle: 'Reporta animales en peligro y consulta el estado de cada caso compartido.',
-    navigation: ['Resumen', 'Mis reportes', 'Guía de auxilio'],
+    navigation: ['Resumen', 'Mis reportes', 'Guía de auxilio', 'Perfil'],
     intro: 'Participación ciudadana',
     actions: ['Registrar emergencias', 'Seguimiento de reportes', 'Consultar recomendaciones de cuidado'],
   },
   rescatista: {
     title: 'Centro de rescate',
     subtitle: 'Consulta reportes pendientes, coordina atención y actualiza el avance del rescate.',
-    navigation: ['Resumen', 'Alertas', 'Guía de campo'],
+    navigation: ['Resumen', 'Alertas', 'Guía de campo', 'Perfil'],
     intro: 'Coordinación de rescates',
     actions: ['Revisa animales reportados', 'Coordina atención en campo', 'Registra traslado y entrega'],
   },
   refugio: {
     title: 'Panel del refugio',
     subtitle: 'Confirma ingresos, actualiza la recuperación y supervisa el historial médico del animal.',
-    navigation: ['Resumen', 'Animales recibidos', 'Historial médico'],
+    navigation: ['Resumen', 'Animales recibidos', 'Historial médico', 'Perfil'],
     intro: 'Gestión del refugio',
     actions: ['Revisa animales remitidos', 'Actualiza estado de recuperación', 'Registra evolución médica'],
   },
@@ -58,13 +69,17 @@ function createReport(form, reporter) {
 export default function AdminDashboard() {
   const { role: routeRole } = useParams();
   const navigate = useNavigate();
-  const session = getSession();
+  const [session, setSession] = useState(getSession);
   const role = normalizeRole(routeRole);
   const config = PORTALS[role];
   const [activeTab, setActiveTab] = useState(config?.navigation[0] || 'Resumen');
   const [reports, setReports] = useState(getReports);
-  const [users] = useState(getUsers);
+  const [users, setUsers] = useState(getUsers);
   const [reportMessage, setReportMessage] = useState('');
+  const [profileMessage, setProfileMessage] = useState('');
+  const [profileError, setProfileError] = useState('');
+  const [accountMessage, setAccountMessage] = useState('');
+  const [accountError, setAccountError] = useState('');
   const [moderationFilter, setModerationFilter] = useState('Pendiente');
   const [moderationSearch, setModerationSearch] = useState('');
   const [moderationReason, setModerationReason] = useState('');
@@ -73,6 +88,21 @@ export default function AdminDashboard() {
     () => reports.filter((report) => ['Pendiente', 'Reportado'].includes(report.estado)).length,
     [reports],
   );
+
+  useEffect(() => {
+    const remaining = session.expiresAt - Date.now();
+    if (remaining <= 0) {
+      signOut();
+      navigate('/login', { replace: true, state: { sessionExpired: true } });
+      return undefined;
+    }
+
+    const timeout = window.setTimeout(() => {
+      signOut();
+      navigate('/login', { replace: true, state: { sessionExpired: true } });
+    }, remaining);
+    return () => window.clearTimeout(timeout);
+  }, [session.expiresAt, navigate]);
 
   if (!config) return <Navigate to="/" replace />;
   if (!session) return <Navigate to="/login" replace />;
@@ -166,6 +196,35 @@ export default function AdminDashboard() {
     navigate('/', { replace: true });
   }
 
+  function saveProfile(event) {
+    event.preventDefault();
+    setProfileMessage('');
+    setProfileError('');
+    const formData = new FormData(event.currentTarget);
+    try {
+      updateProfile(session.id, {
+        nombre: formData.get('nombre').toString(),
+        email: formData.get('email').toString(),
+      });
+      setSession(getSession());
+      setProfileMessage('Tus datos se actualizaron correctamente.');
+    } catch (error) {
+      setProfileError(error.message);
+    }
+  }
+
+  function toggleUserStatus(user) {
+    setAccountMessage('');
+    setAccountError('');
+    const nextStatus = user.estado === 'activo' ? 'inactivo' : 'activo';
+    try {
+      setUsers(updateUserStatus(user.id, nextStatus));
+      setAccountMessage(`La cuenta de ${user.nombre} ahora está ${nextStatus}.`);
+    } catch (error) {
+      setAccountError(error.message);
+    }
+  }
+
   const roleReports = role === 'usuario' ? reports.filter((report) => report.reportadoPor === session.nombre) : reports;
 
   return (
@@ -218,7 +277,7 @@ export default function AdminDashboard() {
           </div>
           <div className="summary-card">
             <span>Usuarios activos</span>
-            <strong>{users.filter((user) => user.estado !== 'suspendido').length}</strong>
+            <strong>{users.filter((user) => user.estado === 'activo').length}</strong>
           </div>
         </section>
 
@@ -351,6 +410,9 @@ export default function AdminDashboard() {
 
           {activeTab === 'Usuarios' && (
             <div className="users-panel">
+              <p className="users-panel__intro">Consulta el rol y el estado de cada cuenta. Puedes activar o desactivar las cuentas de la comunidad.</p>
+              {accountMessage && <p className="form-message form-message--success" role="status">{accountMessage}</p>}
+              {accountError && <p className="form-message form-message--error" role="alert">{accountError}</p>}
               {users.map((user) => (
                 <article className="user-row" key={user.id || user.email}>
                   <div>
@@ -358,8 +420,45 @@ export default function AdminDashboard() {
                     <small>{user.email}</small>
                   </div>
                   <span>{ROLE_LABELS[user.rol] || user.rol}</span>
+                  <span className={`account-status account-status--${user.estado}`}>
+                    {user.estado === 'activo' ? 'Activa' : 'Inactiva'}
+                  </span>
+                  <button
+                    className={user.estado === 'activo' ? 'button button--danger' : 'button button--outline'}
+                    type="button"
+                    onClick={() => toggleUserStatus(user)}
+                    disabled={user.id === session.id}
+                    aria-label={`${user.estado === 'activo' ? 'Desactivar' : 'Activar'} cuenta de ${user.nombre}`}
+                  >
+                    {user.estado === 'activo' ? 'Desactivar' : 'Activar'}
+                  </button>
                 </article>
               ))}
+            </div>
+          )}
+
+          {activeTab === 'Perfil' && (
+            <div className="profile-layout">
+              <section className="panel-card profile-card">
+                <p className="eyebrow">Datos de la cuenta</p>
+                <h3>Mi perfil</h3>
+                <p>Actualiza tu nombre y correo de contacto. Tu rol no se puede modificar desde este formulario.</p>
+                <form className="profile-form" onSubmit={saveProfile}>
+                  <label htmlFor="profile-name">Nombre completo</label>
+                  <input id="profile-name" name="nombre" autoComplete="name" defaultValue={session.nombre} minLength="2" maxLength="100" required />
+                  <label htmlFor="profile-email">Correo electrónico</label>
+                  <input id="profile-email" name="email" type="email" autoComplete="email" defaultValue={session.email} maxLength="150" required />
+                  <label htmlFor="profile-role">Rol</label>
+                  <input id="profile-role" value={ROLE_LABELS[session.rol] || session.rol} readOnly />
+                  {profileMessage && (
+                    <p className="form-message form-message--success" role="status">
+                      {profileMessage}
+                    </p>
+                  )}
+                  {profileError && <p className="form-message form-message--error" role="alert">{profileError}</p>}
+                  <button className="button button--primary" type="submit">Guardar cambios</button>
+                </form>
+              </section>
             </div>
           )}
         </section>

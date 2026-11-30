@@ -147,6 +147,19 @@
   outline: 0;
 }
 
+.auth-form input[aria-invalid="true"] {
+  border-color: var(--color-pink-700);
+  box-shadow: 0 0 0 3px rgba(168, 95, 112, 0.12);
+}
+
+.form-message {
+  margin: 8px 0 14px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .auth-submit {
   width: 100%;
   margin-top: 12px;
@@ -200,6 +213,16 @@
 .form-message--error {
   color: var(--color-pink-700);
   background: var(--color-pink-100);
+}
+
+.form-message--warning {
+  color: #815529;
+  background: #f8edda;
+}
+
+.form-message--success {
+  color: var(--color-green-800);
+  background: var(--color-green-100);
 }
 
 @media (max-width: 480px) {
