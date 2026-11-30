@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "data"
-DATABASE_PATH = DATA_DIR / "animanova.db"
+DATABASE_PATH = DATA_DIR / "wildcare.db"
 PetSpecies = Literal["ave_silvestre", "mamifero_silvestre", "reptil", "anfibio", "pez", "otro"]
 ActorRole = Literal["usuario", "rescatista", "refugio"]
 AnimalStatus = Literal["reportado", "en_atencion", "trasladado", "ingresado", "recuperando"]

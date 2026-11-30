@@ -1,6 +1,6 @@
-# Backend de AnimaNova
+# Backend de WildCare
 
-API para organizar la atención de fauna silvestre en riesgo: perfiles de animales, actores de la comunidad y reportes de rescate, traslado, ingreso y seguimiento médico. Está construida con FastAPI y SQLite; la base de datos se crea automáticamente en `data/animanova.db` al iniciar la API.
+API para organizar la atención de fauna silvestre en riesgo: perfiles de animales, actores de la comunidad y reportes de rescate, traslado, ingreso y seguimiento médico. Está construida con FastAPI y SQLite; la base de datos se crea automáticamente en `data/wildcare.db` al iniciar la API.
 
 ## Requisitos
 
@@ -33,14 +33,14 @@ Abre `http://127.0.0.1:8000/docs` para probar los endpoints interactivos. La API
 
 ## Entidades
 
-- **Actor:** persona u organización que participa. Roles: `usuario`, `rescatista` y `refugio`. Tiene nombre, correo único y datos de contacto/ubicación opcionales.
+- **Actor:** ciudadano u organización que participa. Roles internos: `usuario`, `rescatista` y `refugio`. Tiene nombre, correo único y datos de contacto/ubicación opcionales.
 - **Animal silvestre:** perfil con especie, descripción, estado, responsable opcional y datos básicos de cuidado. El flujo se centra en rescate, traslado y recuperación en refugio.
 - **Reporte:** alerta de fauna silvestre en riesgo o en proceso de rescate. Registra especie, descripción, ubicación, contacto y, cuando se conoce, el animal y el actor que reporta.
 
 ## Endpoints
 
 - `GET /`: comprobar que la API responde.
-- `POST /api/actores` y `GET /api/actores`: registrar y listar usuarios, rescatistas y refugios. Se puede filtrar con `?rol=rescatista`.
+- `POST /api/actores` y `GET /api/actores`: registrar y listar ciudadanos, rescatistas y refugios. Se puede filtrar con `?rol=rescatista`.
 - `POST /api/animales`: crear el perfil de un animal silvestre o en tránsito.
 - `GET /api/animales`: listar perfiles; filtros opcionales `?especie=ave_silvestre` y `?estado=ingresado`.
 - `GET /api/animales/{animal_id}`: consultar un perfil.

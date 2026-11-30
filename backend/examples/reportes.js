@@ -27,7 +27,7 @@ async function ejemplo() {
   const rescatista = await enviar("/actores", {
     nombre: "Equipo de rescate",
     rol: "rescatista",
-    correo: `rescatista-${Date.now()}@animanova.local`,
+    correo: `rescatista-${Date.now()}@wildcare.local`,
     organizacion: "Red comunitaria",
     ubicacion: "Bogotá",
   });
@@ -51,7 +51,7 @@ async function ejemplo() {
     ubicacion: "Parque principal, Bogotá",
     animal_id: animal.id,
     reportante_id: rescatista.id,
-    contacto: "contacto@animanova.local",
+    contacto: "contacto@wildcare.local",
   });
 
   console.log("Reporte creado:", reporte);
