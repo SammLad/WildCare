@@ -1,5 +1,5 @@
 ﻿import React from "react";
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   getReports,
@@ -19,10 +19,10 @@ import deerIcon from '../../assets/icowhite.png';
 const PORTALS = {
   admin: {
     title: 'Centro de administración',
-    subtitle: 'Gestiona usuarios, reportes y la coordinación del rescate de fauna silvestre.',
+    subtitle: 'Valida reportes, asigna responsables y coordina la atención de fauna silvestre.',
     navigation: ['Resumen', 'Reportes', 'Usuarios', 'Perfil'],
-    intro: 'Panel general',
-    actions: ['Supervisar casos activos', 'Revisar cuentas de la comunidad', 'Reforzar la seguridad de la información'],
+    intro: 'Gestión operativa',
+    actions: ['Validar y priorizar casos', 'Asignar responsables', 'Gestionar cuentas y permisos'],
   },
   usuario: {
     title: 'Mi espacio de usuario',
@@ -83,11 +83,24 @@ export default function AdminDashboard() {
   const [moderationFilter, setModerationFilter] = useState('Pendiente');
   const [moderationSearch, setModerationSearch] = useState('');
   const [moderationReason, setModerationReason] = useState('');
+  const [selectedReportId, setSelectedReportId] = useState(null);
+  const caseDialogRef = useRef(null);
 
   const pendingCount = useMemo(
     () => reports.filter((report) => ['Pendiente', 'Reportado'].includes(report.estado)).length,
     [reports],
   );
+  const selectedReport = reports.find((report) => report.id === selectedReportId);
+  const selectedReportHistory = selectedReport
+    ? (Array.isArray(selectedReport.historial) && selectedReport.historial.length
+      ? selectedReport.historial
+      : [{
+        estado: selectedReport.estado,
+        fecha: selectedReport.fecha,
+        observacion: 'Reporte registrado.',
+        usuario: selectedReport.reportadoPor || 'Ciudadano',
+      }])
+    : [];
 
   useEffect(() => {
     const remaining = session.expiresAt - Date.now();
@@ -103,6 +116,12 @@ export default function AdminDashboard() {
     }, remaining);
     return () => window.clearTimeout(timeout);
   }, [session.expiresAt, navigate]);
+
+  useEffect(() => {
+    if (selectedReport && caseDialogRef.current && !caseDialogRef.current.open) {
+      caseDialogRef.current.showModal();
+    }
+  }, [selectedReport]);
 
   if (!config) return <Navigate to="/" replace />;
   if (!session) return <Navigate to="/login" replace />;
@@ -226,6 +245,24 @@ export default function AdminDashboard() {
   }
 
   const roleReports = role === 'usuario' ? reports.filter((report) => report.reportadoPor === session.nombre) : reports;
+  const canViewCaseDetails = ['admin', 'rescatista', 'refugio'].includes(role);
+  const summaryMetrics = role === 'usuario'
+    ? [
+      { label: 'Mis reportes', value: roleReports.length },
+      {
+        label: 'Casos activos',
+        value: roleReports.filter((report) => !['Resuelto', 'Cerrado', 'Descartado'].includes(report.estado)).length,
+      },
+      {
+        label: 'Casos resueltos',
+        value: roleReports.filter((report) => ['Resuelto', 'Cerrado'].includes(report.estado)).length,
+      },
+    ]
+    : [
+      { label: 'Total de reportes', value: reports.length },
+      { label: 'Pendientes', value: pendingCount },
+      { label: 'Usuarios activos', value: users.filter((user) => user.estado === 'activo').length },
+    ];
 
   return (
     <div className="dashboard-shell">
@@ -234,7 +271,7 @@ export default function AdminDashboard() {
           <img className="brand__mark" src={deerIcon} alt="" />
           <span>Wild Care</span>
         </Link>
-        <div className="sidebar-label">Espacio de trabajo</div>
+        <div className="sidebar-label">{role === 'admin' ? 'Operación y seguimiento' : 'Espacio de trabajo'}</div>
         <nav className="dashboard-nav" aria-label="Secciones del panel">
           {config.navigation.map((item, index) => (
             <button
@@ -267,18 +304,12 @@ export default function AdminDashboard() {
         </header>
 
         <section className="dashboard-summary">
-          <div className="summary-card">
-            <span>Total de reportes</span>
-            <strong>{reports.length}</strong>
-          </div>
-          <div className="summary-card">
-            <span>Pendientes</span>
-            <strong>{pendingCount}</strong>
-          </div>
-          <div className="summary-card">
-            <span>Usuarios activos</span>
-            <strong>{users.filter((user) => user.estado === 'activo').length}</strong>
-          </div>
+          {summaryMetrics.map((metric) => (
+            <div className="summary-card" key={metric.label}>
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+            </div>
+          ))}
         </section>
 
         <section className="dashboard-panel">
@@ -304,13 +335,29 @@ export default function AdminDashboard() {
           {activeTab === 'Resumen' && (
             <div className="dashboard-grid">
               <article className="panel-card">
-                <h3>Casos recientes</h3>
+                <h3>{role === 'admin' ? 'Seguimiento de casos' : 'Casos recientes'}</h3>
+                {role === 'admin' && (
+                  <p className="panel-card__hint">Revisa el avance y abre la ficha completa para consultar la información de cada caso.</p>
+                )}
                 <ul className="stack-list">
                   {roleReports.slice(0, 4).map((report) => (
-                    <li key={report.id}>
-                      <strong>{report.id}</strong>
-                      <span>{report.especie}</span>
-                      <small>{report.estado} · {formatDate(report.fecha)}</small>
+                    <li className={canViewCaseDetails ? 'recent-case' : 'recent-case recent-case--compact'} key={report.id}>
+                      <div className="recent-case__heading">
+                        <strong>{report.id}</strong>
+                        <span className={`case-status case-status--${String(report.estado || '').toLowerCase().replaceAll(' ', '-')}`}>{report.estado}</span>
+                      </div>
+                      <span className="recent-case__species">{report.especie || 'Especie por confirmar'}</span>
+                      <small>{formatDate(report.fecha)}</small>
+                      {canViewCaseDetails && (
+                        <button
+                          type="button"
+                          className="button button--outline recent-case__details"
+                          onClick={() => setSelectedReportId(report.id)}
+                          aria-label={`Ver detalles del caso ${report.id}`}
+                        >
+                          Ver detalles
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -325,6 +372,12 @@ export default function AdminDashboard() {
 
           {activeTab === 'Reportes' && (
             <div className="moderation-panel">
+              {role === 'admin' && (
+                <div className="moderation-intro">
+                  <span className="eyebrow">Mesa de revisión</span>
+                  <p>Busca un caso, registra el motivo de tu decisión y asigna a una persona responsable.</p>
+                </div>
+              )}
               <div className="moderation-filters">
                 <div className="field">
                   <label htmlFor="moderation-search">Buscar por radicado o especie</label>
@@ -383,28 +436,57 @@ export default function AdminDashboard() {
           )}
 
           {activeTab === 'Mis reportes' && (
-            <form className="panel-card report-form" onSubmit={submitCitizenReport}>
-              <label htmlFor="especie">Especie</label>
-              <input id="especie" name="especie" required />
+            <form className="panel-card citizen-report-form" onSubmit={submitCitizenReport}>
+              <header className="citizen-report-form__header">
+                <div>
+                  <p className="eyebrow">Nuevo reporte</p>
+                  <h3>Ayúdanos a entender la situación</h3>
+                  <p>Completa los datos que conozcas. Así podremos coordinar mejor la atención del animal.</p>
+                </div>
+                <span><b>*</b> Obligatorio</span>
+              </header>
 
-              <label htmlFor="ubicacion">Ubicación</label>
-              <input id="ubicacion" name="ubicacion" required />
+              <div className="citizen-report-form__fields">
+                <label className="citizen-report-field" htmlFor="especie">
+                  <span className="citizen-report-field__label">Especie o animal <b>*</b></span>
+                  <input id="especie" name="especie" placeholder="Ej. zarigüeya, ave o no identificado" required />
+                  <small>Si no lo identificas, describe su aspecto.</small>
+                </label>
 
-              <label htmlFor="coordenadas">Coordenadas</label>
-              <input id="coordenadas" name="coordenadas" />
+                <label className="citizen-report-field" htmlFor="ubicacion">
+                  <span className="citizen-report-field__label">Ubicación <b>*</b></span>
+                  <input id="ubicacion" name="ubicacion" placeholder="Dirección, barrio o punto de referencia" required />
+                  <small>Agrega referencias cercanas para encontrar el lugar.</small>
+                </label>
 
-              <label htmlFor="emergencia">Nivel de emergencia</label>
-              <select id="emergencia" name="emergencia" defaultValue="Media">
-                <option value="Baja">Baja</option>
-                <option value="Media">Media</option>
-                <option value="Alta">Alta</option>
-                <option value="Crítica">Crítica</option>
-              </select>
+                <label className="citizen-report-field" htmlFor="coordenadas">
+                  <span className="citizen-report-field__label">Coordenadas <span className="citizen-report-field__optional">Opcional</span></span>
+                  <input id="coordenadas" name="coordenadas" placeholder="Ej. 4.7110, -74.0721" inputMode="decimal" />
+                  <small>Si las tienes, ayudarán a ubicar el caso con precisión.</small>
+                </label>
 
-              <label htmlFor="descripcion">Descripción</label>
-              <textarea id="descripcion" name="descripcion" rows="3" required />
+                <label className="citizen-report-field" htmlFor="emergencia">
+                  <span className="citizen-report-field__label">Nivel de emergencia</span>
+                  <select id="emergencia" name="emergencia" defaultValue="Media">
+                    <option value="Baja">Baja</option>
+                    <option value="Media">Media</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Crítica">Crítica</option>
+                  </select>
+                  <small>Indica si el animal está herido o en peligro inmediato.</small>
+                </label>
 
-              <button className="button button--primary" type="submit">Guardar reporte</button>
+                <label className="citizen-report-field citizen-report-field--wide" htmlFor="descripcion">
+                  <span className="citizen-report-field__label">¿Qué observaste? <b>*</b></span>
+                  <textarea id="descripcion" name="descripcion" rows="5" maxLength="1000" placeholder="Describe su estado, comportamiento y cualquier detalle importante." required />
+                  <small>Obsérvalo desde una distancia segura; no intentes manipularlo.</small>
+                </label>
+              </div>
+
+              <footer className="citizen-report-form__footer">
+                <button className="button button--primary" type="submit">Enviar reporte</button>
+                <span>Después podrás seguir el estado de tu reporte desde este panel.</span>
+              </footer>
             </form>
           )}
 
@@ -462,6 +544,75 @@ export default function AdminDashboard() {
             </div>
           )}
         </section>
+
+        {canViewCaseDetails && selectedReport && (
+          <dialog
+            ref={caseDialogRef}
+            className="case-detail-dialog"
+            aria-labelledby="case-detail-title"
+            onClose={() => setSelectedReportId(null)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) caseDialogRef.current?.close();
+            }}
+          >
+            <header className="case-detail-dialog__header">
+              <div>
+                <p className="eyebrow">Ficha completa del caso</p>
+                <h2 id="case-detail-title">{selectedReport.id}</h2>
+              </div>
+              <button className="case-detail-dialog__close" type="button" onClick={() => caseDialogRef.current?.close()} aria-label="Cerrar detalles">
+                ×
+              </button>
+            </header>
+
+            <div className="case-detail-dialog__body">
+              <section className="case-detail-section" aria-label="Información del caso">
+                <div className="case-detail-status">
+                  <span>Estado actual</span>
+                  <strong className={`case-status case-status--${String(selectedReport.estado || '').toLowerCase().replaceAll(' ', '-')}`}>
+                    {selectedReport.estado || 'Sin estado'}
+                  </strong>
+                </div>
+                <dl className="case-detail-facts">
+                  <div><dt>Animal o especie</dt><dd>{selectedReport.especie || 'No identificada'}</dd></div>
+                  <div><dt>Fecha del reporte</dt><dd>{formatDate(selectedReport.fecha)}</dd></div>
+                  <div><dt>Nivel de urgencia</dt><dd>{selectedReport.emergencia || selectedReport.nivelUrgencia || 'Por evaluar'}</dd></div>
+                  <div><dt>Ubicación</dt><dd>{selectedReport.direccion || selectedReport.ubicacion || selectedReport.municipio || 'No registrada'}</dd></div>
+                  <div><dt>Coordenadas</dt><dd>{selectedReport.coordenadas || 'No registradas'}</dd></div>
+                  <div><dt>Reportado por</dt><dd>{selectedReport.reportadoPor || 'Ciudadano'}</dd></div>
+                  <div><dt>Responsable</dt><dd>{selectedReport.responsable || 'Sin asignar'}</dd></div>
+                </dl>
+                <div className="case-detail-description">
+                  <h3>Descripción de la situación</h3>
+                  <p>{selectedReport.descripcion || selectedReport.descripcionSituacion || 'Sin descripción disponible.'}</p>
+                </div>
+                {Array.isArray(selectedReport.fotos) && selectedReport.fotos.length > 0 && (
+                  <div className="case-detail-attachments">
+                    <h3>Archivos adjuntos</h3>
+                    <ul>{selectedReport.fotos.map((photo, index) => <li key={`${photo}-${index}`}>{photo}</li>)}</ul>
+                  </div>
+                )}
+              </section>
+
+              <section className="case-detail-history" aria-labelledby="case-history-title">
+                <h3 id="case-history-title">Historial del caso</h3>
+                <ol>
+                  {selectedReportHistory.map((entry, index) => (
+                    <li key={`${entry.estado}-${entry.fecha}-${index}`}>
+                      <strong>{entry.estado || 'Actualización'}</strong>
+                      <small>{entry.fecha || 'Fecha no registrada'}{entry.usuario ? ` · ${entry.usuario}` : ''}</small>
+                      <p>{entry.observacion || 'Sin observación registrada.'}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+
+            <footer className="case-detail-dialog__footer">
+              <button className="button button--primary" type="button" onClick={() => caseDialogRef.current?.close()}>Listo</button>
+            </footer>
+          </dialog>
+        )}
       </main>
     </div>
   );
