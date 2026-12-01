@@ -22,7 +22,17 @@ export default function ReportDetailPage() {
     const [message, setMessage] = useState('');
 
     if (!report) {
-        return <div className="page-shell"><main className="page-main"><p className="report-empty">No encontramos el reporte solicitado.</p></main></div>;
+        return (
+            <div className="page-shell">
+                <header className="page-header">
+                    <Link to="/" className="brand"><img className="brand__mark" src={deerImage} alt="" /><span>Wild Care</span></Link>
+                    <nav className="page-nav" aria-label="Navegación secundaria">
+                        <Link className="page-back-link" to="/reportes"><span aria-hidden="true">←</span> Volver a reportes</Link>
+                    </nav>
+                </header>
+                <main className="page-main"><p className="report-empty">No encontramos el reporte solicitado.</p></main>
+            </div>
+        );
     }
 
     const role = session?.rol || '';
@@ -77,10 +87,11 @@ export default function ReportDetailPage() {
         <div className="page-shell">
             <header className="page-header">
                 <Link to="/" className="brand"><img className="brand__mark" src={deerImage} alt="" /><span>Wild Care</span></Link>
-                <nav className="page-nav"><Link to="/reportes">Consultar reportes</Link></nav>
+                <nav className="page-nav" aria-label="Navegación secundaria">
+                    <Link className="page-back-link" to="/reportes"><span aria-hidden="true">←</span> Volver a reportes</Link>
+                </nav>
             </header>
             <main className="page-main report-detail-page">
-                <Link className="detail-back" to="/reportes">← Volver al listado</Link>
                 <div className="detail-layout">
                     <section className="detail-card">
                         <div className="detail-card__header">

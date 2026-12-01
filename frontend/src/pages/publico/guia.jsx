@@ -42,10 +42,7 @@ export default function GuidePage() {
         </Link>
 
         <nav className="page-nav" aria-label="Navegación secundaria">
-          <Link to="/">Inicio</Link>
-          <Link to="/guia">Guía de auxilio</Link>
-          <Link to="/donacion">Donación</Link>
-          <Link to="/contacto">Contacto</Link>
+          <Link className="page-back-link" to="/"><span aria-hidden="true">←</span> Volver al inicio</Link>
         </nav>
       </header>
 
@@ -58,9 +55,6 @@ export default function GuidePage() {
               Cuando encontramos un animal silvestre en riesgo, la mejor ayuda es la información, la paciencia y la coordinación.
             </p>
             <div className="page-actions">
-              <Link className="button button--primary" to="/">
-                Volver al inicio
-              </Link>
               <Link className="button button--outline" to="/donacion">
                 Apoyar la causa
               </Link>

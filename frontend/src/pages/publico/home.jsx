@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import deerImage from '../../assets/deer.png';
 import { getSession, rolePath, signOut } from '../../servicios/auth';
@@ -65,9 +65,11 @@ export default function Home() {
   const [session, setSession] = useState(getSession);
   const [menuOpen, setMenuOpen] = useState(false);
   const [contactMessage, setContactMessage] = useState('');
+  const moreMenuRef = useRef(null);
 
   function closeMenu() {
     setMenuOpen(false);
+    if (moreMenuRef.current) moreMenuRef.current.open = false;
   }
 
   function handleSignOut() {
@@ -113,6 +115,16 @@ export default function Home() {
             <a href="#fauna" onClick={closeMenu}>Fauna de Mosquera</a>
             <Link to="/guia" onClick={closeMenu}>Guía de auxilio</Link>
             <a href="#contacto" onClick={closeMenu}>Conversemos</a>
+            <details className="main-nav__more" ref={moreMenuRef}>
+              <summary className="main-nav__more-trigger">
+                Descubre más <span aria-hidden="true">⌄</span>
+              </summary>
+              <div className="main-nav__more-menu">
+                <Link to="/donacion" onClick={closeMenu}>Donación</Link>
+                <Link to="/reportes" onClick={closeMenu}>Reportes comunitarios</Link>
+                <Link to="/contacto" onClick={closeMenu}>Contacto</Link>
+              </div>
+            </details>
           </nav>
 
           <div className="header-actions">
